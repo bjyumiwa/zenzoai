@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>アート5.0 教師力タイプ・発見</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#fff9e8;
+      --panel:#ffffffee;
+      --text:#121212;
+      --muted:#4f4f4f;
+      --line:#111111;
+      --main:#e10600;
+      --sub:#ffd400;
+      --accent:#0057b8;
+      --accent2:#00a878;
+      --shadow:8px 8px 0 rgba(0,0,0,.18);
+      --radius:24px;
+      --chartFill:rgba(225,6,0,.18);
+      --chartBorder:#e10600;
+      --chartPoint:#0057b8;
+      --bodyPattern:
+        radial-gradient(circle, rgba(0,0,0,.13) 1.2px, transparent 1.3px) 0 0 / 16px 16px,
+        #fff9e8;
+    }
+
+    body[data-theme="cubism"]{
+      --bg:#f4efe6;
+      --panel:rgba(255,253,248,.96);
+      --text:#1d1d1d;
+      --muted:#5e5a54;
+      --line:#252525;
+      --main:#c25b2a;
+      --sub:#d9b44a;
+      --accent:#3f6e8c;
+      --accent2:#7f8f4e;
+      --shadow:7px 7px 0 rgba(42,42,42,.18);
+      --radius:10px;
+      --chartFill:rgba(63,110,140,.22);
+      --chartBorder:#3f6e8c;
+      --chartPoint:#c25b2a;
+      --bodyPattern:
+        linear-gradient(115deg, rgba(63,110,140,.12), transparent 44%),
+        linear-gradient(35deg, rgba(194,91,42,.11), transparent 45%),
+        linear-gradient(160deg, rgba(217,180,74,.16), transparent 48%),
+        linear-gradient(75deg, transparent 0 60%, rgba(37,37,37,.05) 60% 62%, transparent 62%),
+        #f4efe6;
+    }
+
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+
+    body{
+      margin:0;
+      font-family:"Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
+      color:var(--text);
+      background:var(--bodyPattern);
+      line-height:1.7;
+      transition:.25s ease;
+    }
+
+    .app{
+      width:min(1180px,95vw);
+      margin:0 auto;
+      padding:28px 0 60px;
+      position:relative;
+    }
+
+    /* 結果タイプごとの背景オーラ */
+    .app.result-sensitivity::before,
+    .app.result-question::before,
+    .app.result-aiDialogue::before,
+    .app.result-making::before,
+    .app.result-process::before,
+    .app.result-balance::before{
+      content:"";
+      position:fixed;
+      inset:auto auto 0 -10vw;
+      width:48vw;
+      height:48vw;
+      border-radius:50%;
+      opacity:.18;
+      filter:blur(30px);
+      pointer-events:none;
+      z-index:-1;
+    }
+
+    .app.result-sensitivity::before{ background:radial-gradient(circle,#ff5ea8 0%,transparent 65%); }
+    .app.result-question::before{ background:radial-gradient(circle,#ffd84d 0%,transparent 65%); }
+    .app.result-aiDialogue::before{ background:radial-gradient(circle,#69a7ff 0%,transparent 65%); }
+    .app.result-making::before{ background:radial-gradient(circle,#7fd58e 0%,transparent 65%); }
+    .app.result-process::before{ background:radial-gradient(circle,#b684ff 0%,transparent 65%); }
+    .app.result-balance::before{ background:radial-gradient(circle,#ffa86a 0%,transparent 65%); }
+
+    header{
+      text-align:center;
+      padding:26px 16px 22px;
+      position:relative;
+    }
+
+    .badge{
+      display:inline-block;
+      padding:6px 14px;
+      border:3px solid var(--line);
+      border-radius:999px;
+      background:var(--sub);
+      font-weight:900;
+      box-shadow:4px 4px 0 rgba(0,0,0,.14);
+      letter-spacing:.04em;
+      font-size:.9rem;
+    }
+
+    .top-icons{
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+      margin:14px 0 4px;
+    }
+
+    .art-icon{
+      width:38px;
+      height:38px;
+      border:3px solid var(--line);
+      box-shadow:4px 4px 0 rgba(0,0,0,.13);
+      background:#fff;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .icon-palette{
+      border-radius:50%;
+      background:
+        radial-gradient(circle at 30% 32%, #e10600 0 12%, transparent 13%),
+        radial-gradient(circle at 58% 22%, #ffd400 0 10%, transparent 11%),
+        radial-gradient(circle at 72% 50%, #0057b8 0 10%, transparent 11%),
+        radial-gradient(circle at 35% 70%, #00a878 0 10%, transparent 11%),
+        radial-gradient(circle at 58% 72%, #ff8a00 0 10%, transparent 11%),
+        #fff8de;
+    }
+    .icon-frame{
+      background:#fffdf7;
+    }
+    .icon-frame::before{
+      content:"";
+      position:absolute; inset:5px;
+      border:3px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(225,6,0,.22), transparent 55%),
+        linear-gradient(315deg, rgba(0,87,184,.18), transparent 55%);
+    }
+    .icon-star{
+      background:#fff;
+      clip-path:polygon(50% 0,61% 35%,100% 35%,68% 57%,79% 100%,50% 73%,21% 100%,32% 57%,0 35%,39% 35%);
+      background:var(--sub);
+    }
+    .icon-brush{
+      border-radius:8px;
+      background:linear-gradient(90deg,#f5d1a6 0 42%, #222 42% 56%, #c25b2a 56% 100%);
+      transform:rotate(-20deg);
+    }
+
+    body[data-theme="cubism"] .art-icon{ border-radius:4px }
+    body[data-theme="cubism"] .icon-star{
+      clip-path:polygon(15% 10%, 68% 0, 100% 35%, 82% 100%, 22% 88%, 0 42%);
+    }
+
+    h1{
+      margin:10px 0 10px;
+      font-size:clamp(2rem,4vw,3.2rem);
+      line-height:1.25;
+      letter-spacing:.04em;
+      text-shadow:2px 2px 0 rgba(0,0,0,.08);
+    }
+
+    .lead{
+      max-width:780px;
+      margin:0 auto;
+      color:var(--muted);
+      font-weight:700;
+    }
+
+    .notice{
+      max-width:860px;
+      margin:20px auto 0;
+      padding:16px 18px;
+      border:3px solid var(--line);
+      border-radius:var(--radius);
+      background:var(--sub);
+      box-shadow:var(--shadow);
+      font-weight:900;
+      text-align:left;
+    }
+
+    .theme-switch{
+      margin-top:16px;
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .theme-btn{
+      appearance:none;
+      border:3px solid var(--line);
+      background:#fff;
+      color:var(--text);
+      border-radius:999px;
+      padding:10px 16px;
+      font-weight:900;
+      cursor:pointer;
+      box-shadow:4px 4px 0 rgba(0,0,0,.12);
+      transition:.18s ease;
+    }
+    .theme-btn.active{
+      background:var(--main);
+      color:#fff;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:22px;
+      margin-top:24px;
+      align-items:start;
+    }
+
+    .panel{
+      background:var(--panel);
+      border:3px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:24px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .panel::after{
+      content:"";
+      position:absolute;
+      inset:auto -30px -30px auto;
+      width:120px;
+      height:120px;
+      opacity:.12;
+      background:
+        radial-gradient(circle at center, var(--accent) 0 25%, transparent 26%),
+        radial-gradient(circle at center, var(--sub) 0 12%, transparent 13%);
+      pointer-events:none;
+      transform:rotate(18deg);
+    }
+
+    .panel-title{
+      display:inline-block;
+      margin:0 0 12px;
+      padding:5px 14px;
+      border:3px solid var(--line);
+      border-radius:999px;
+      background:var(--sub);
+      font-size:1.3rem;
+      font-weight:900;
+    }
+
+    .small{
+      font-size:.88rem;
+      color:var(--muted);
+      font-weight:700;
+      margin-top:0;
+    }
+
+    .intro-list{
+      list-style:none;
+      padding:0;
+      display:grid;
+      gap:10px;
+      margin:16px 0 0;
+    }
+    .intro-list li{
+      padding:12px 14px;
+      border:2px solid var(--line);
+      border-radius:14px;
+      background:#fffef7;
+      font-weight:700;
+    }
+
+    .section-label{
+      margin:28px 0 12px;
+      padding:10px 14px;
+      border:3px solid var(--line);
+      border-radius:14px;
+      background:var(--sub);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      font-weight:900;
+    }
+
+    body[data-theme="cubism"] .section-label:nth-of-type(odd){
+      background:color-mix(in srgb, var(--accent) 28%, white);
+    }
+
+    .question{
+      padding:16px 0;
+      border-bottom:2px dashed rgba(0,0,0,.18);
+    }
+    .question:last-child{ border-bottom:none; }
+
+    .question p{
+      margin:0 0 10px;
+      font-weight:800;
+    }
+
+    .choices{
+      display:grid;
+      grid-template-columns:repeat(5,minmax(46px,1fr));
+      gap:8px;
+    }
+
+    .choice input{ display:none; }
+
+    .choice span{
+      display:grid;
+      place-items:center;
+      min-height:42px;
+      border:3px solid var(--line);
+      border-radius:12px;
+      background:#fff;
+      cursor:pointer;
+      font-weight:900;
+      transition:.16s ease;
+      user-select:none;
+    }
+
+    body[data-theme="cubism"] .choice span{
+      border-radius:4px 14px 6px 12px;
+    }
+
+    .choice input:checked + span{
+      background:var(--main);
+      color:#fff;
+      box-shadow:4px 4px 0 rgba(0,0,0,.18);
+      transform:translateY(-1px);
+    }
+
+    .scale-labels{
+      display:flex;
+      justify-content:space-between;
+      font-size:.8rem;
+      color:var(--muted);
+      margin-top:8px;
+      font-weight:700;
+      gap:8px;
+    }
+
+    .buttons{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:24px;
+    }
+
+    .btn{
+      appearance:none;
+      border:3px solid var(--line);
+      border-radius:999px;
+      padding:12px 18px;
+      font-weight:900;
+      cursor:pointer;
+      font-size:.97rem;
+      transition:.18s ease;
+    }
+    .btn:hover{ transform:translateY(-1px); }
+    .btn-primary{
+      background:var(--main);
+      color:#fff;
+      box-shadow:4px 4px 0 rgba(0,0,0,.16);
+    }
+    .btn-secondary{
+      background:#fff;
+      color:var(--text);
+      box-shadow:4px 4px 0 rgba(0,0,0,.1);
+    }
+
+    .result-panel{
+      position:sticky;
+      top:16px;
+    }
+
+    .art-frame{
+      padding:12px;
+      border:4px solid var(--line);
+      border-radius:20px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.75), rgba(255,255,255,.45)),
+        repeating-linear-gradient(
+          45deg,
+          rgba(0,0,0,.04) 0 8px,
+          transparent 8px 16px
+        );
+      box-shadow:inset 0 0 0 3px rgba(255,255,255,.6);
+    }
+
+    body[data-theme="cubism"] .art-frame{
+      border-radius:6px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.75), rgba(255,255,255,.45)),
+        linear-gradient(90deg, rgba(63,110,140,.08), transparent 50%),
+        linear-gradient(180deg, rgba(194,91,42,.08), transparent 60%);
+    }
+
+    .chart-wrap{
+      min-height:360px;
+      display:grid;
+      place-items:center;
+      border:2px dashed rgba(0,0,0,.2);
+      border-radius:16px;
+      background:rgba(255,255,255,.45);
+      padding:10px;
+    }
+
+    .result-visual{
+      margin-top:16px;
+      padding:16px;
+      border:3px solid var(--line);
+      border-radius:18px;
+      background:#fffef9;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .result-visual::before{
+      content:"";
+      position:absolute;
+      right:-10px;
+      top:-10px;
+      width:100px;
+      height:100px;
+      opacity:.14;
+      background:var(--accent);
+      border-radius:50%;
+    }
+
+    .result-chip{
+      display:inline-block;
+      padding:4px 10px;
+      border:2px solid var(--line);
+      border-radius:999px;
+      background:var(--sub);
+      font-size:.82rem;
+      font-weight:900;
+      margin-bottom:8px;
+    }
+
+    .result-type{
+      margin:0;
+      font-size:1.35rem;
+      line-height:1.45;
+      font-weight:900;
+      color:var(--main);
+    }
+
+    .result-message{
+      margin:12px 0 0;
+      font-weight:700;
+    }
+
+    .result-art{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-top:14px;
+      flex-wrap:wrap;
+    }
+
+    .result-symbol{
+      width:64px;
+      height:64px;
+      border:3px solid var(--line);
+      box-shadow:4px 4px 0 rgba(0,0,0,.12);
+      background:#fff;
+      flex:none;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .symbol-sensitivity{
+      border-radius:50%;
+      background:
+        radial-gradient(circle at 30% 35%, #ff5ea8 0 18%, transparent 19%),
+        radial-gradient(circle at 65% 25%, #ffd84d 0 14%, transparent 15%),
+        radial-gradient(circle at 68% 62%, #5cb4ff 0 16%, transparent 17%),
+        radial-gradient(circle at 35% 70%, #7fd58e 0 14%, transparent 15%),
+        #fff4f8;
+    }
+    .symbol-question{
+      clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      background:#ffd84d;
+    }
+    .symbol-aiDialogue{
+      border-radius:14px;
+      background:
+        linear-gradient(135deg, #69a7ff 0 50%, #dff0ff 50% 100%);
+    }
+    .symbol-aiDialogue::before{
+      content:"AI";
+      position:absolute;
+      inset:0;
+      display:grid;
+      place-items:center;
+      font-weight:900;
+      font-size:1.1rem;
+    }
+    .symbol-making{
+      background:
+        linear-gradient(90deg, #d8b28a 0 35%, #7fd58e 35% 100%);
+      clip-path:polygon(0 20%, 60% 0, 100% 25%, 100% 100%, 0 100%);
+    }
+    .symbol-process{
+      background:
+        linear-gradient(180deg, #cfa8ff 0 50%, #f5ebff 50% 100%);
+    }
+    .symbol-process::before{
+      content:"↺";
+      position:absolute;
+      inset:0;
+      display:grid;
+      place-items:center;
+      font-weight:900;
+      font-size:1.8rem;
+    }
+    .symbol-balance{
+      background:
+        conic-gradient(from 0deg, #ff9a5f 0 72deg, #ffd84d 72deg 144deg, #69a7ff 144deg 216deg, #7fd58e 216deg 288deg, #cfa8ff 288deg 360deg);
+      border-radius:50%;
+    }
+
+    .result-art-text{
+      flex:1;
+      min-width:200px;
+    }
+
+    .score-table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:16px;
+      border:2px solid var(--line);
+      border-radius:16px;
+      overflow:hidden;
+      background:#fff;
+      font-size:.92rem;
+    }
+    .score-table th,
+    .score-table td{
+      padding:9px 10px;
+      border-bottom:1px solid rgba(0,0,0,.14);
+      text-align:left;
+    }
+    .score-table th{
+      background:var(--sub);
+      font-weight:900;
+    }
+
+    .bar-bg{
+      height:10px;
+      background:#ece7de;
+      border-radius:999px;
+      overflow:hidden;
+      border:1px solid rgba(0,0,0,.14);
+    }
+    .bar{
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg,var(--main),var(--accent));
+      border-radius:999px;
+    }
+
+    .dialogue-card{
+      margin-top:16px;
+      padding:16px;
+      border:3px solid var(--line);
+      border-radius:18px;
+      background:#fffef8;
+    }
+    .dialogue-card h3{
+      margin:0 0 8px;
+      font-size:1.04rem;
+      color:var(--accent);
+      font-weight:900;
+    }
+    .dialogue-card p{
+      margin:6px 0;
+      font-weight:700;
+    }
+
+    .hidden{ display:none; }
+
+    footer{
+      text-align:center;
+      margin-top:28px;
+      color:var(--muted);
+      font-size:.86rem;
+      font-weight:700;
+    }
+
+    @media (max-width:920px){
+      .grid{ grid-template-columns:1fr; }
+      .result-panel{ position:static; }
+    }
+
+    @media (max-width:560px){
+      .panel{ padding:18px; }
+      .choices{ grid-template-columns:repeat(5,1fr); gap:6px; }
+      .choice span{ min-height:38px; }
+      .result-symbol{ width:54px; height:54px; }
+    }
+  </style>
+</head>
+<body data-theme="pop">
+  <div class="app" id="appRoot">
+    <header>
+      <div class="badge">Art 5.0 Reflection Tool</div>
+
+      <div class="top-icons" aria-hidden="true">
+        <div class="art-icon icon-palette"></div>
+        <div class="art-icon icon-frame"></div>
+        <div class="art-icon icon-star"></div>
+        <div class="art-icon icon-brush"></div>
+      </div>
+
+      <h1>アート5.0<br>教師力タイプ・発見</h1>
+
+      <p class="lead">
+        15の問いに答えると、アート5.0の学びを支える五つの教師力が五角形で表示されます。
+        採点ではなく、授業の個性を見つけるための小さな地図です。
+      </p>
+
+      <div class="notice">
+        これは教師力を採点するものではありません。自分の授業の個性を見つけ、
+        これからのアート5.0の学びを一緒に考えるための地図です。
+      </div>
+
+      <div class="theme-switch" aria-label="見た目の切り替え">
+        <button class="theme-btn active" type="button" data-theme-select="pop">ポップアート</button>
+        <button class="theme-btn" type="button" data-theme-select="cubism">キュビスム</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel">
+        <h2 class="panel-title">アンケート</h2>
+        <p class="small">1：あまり当てはまらない　〜　5：とても当てはまる</p>
+
+        <ul class="intro-list">
+          <li>名前や学校名は入力しません。</li>
+          <li>結果はこの画面の中だけで表示されます。</li>
+          <li>五角形の大きさよりも、形の違いを見てください。</li>
+        </ul>
+
+        <form id="surveyForm"></form>
+
+        <div class="buttons">
+          <button class="btn btn-primary" type="button" id="calcButton">結果を見る</button>
+          <button class="btn btn-secondary" type="button" id="sampleButton">サンプル入力</button>
+          <button class="btn btn-secondary" type="button" id="resetButton">リセット</button>
+        </div>
+      </section>
+
+      <aside class="panel result-panel">
+        <h2 class="panel-title">結果</h2>
+
+        <div class="art-frame">
+          <div class="chart-wrap">
+            <canvas id="radarChart" aria-label="五つの教師力レーダーチャート"></canvas>
+          </div>
+        </div>
+
+        <div id="resultBox" class="result-visual hidden">
+          <div class="result-chip">今の回答から見える傾向</div>
+          <p class="result-type" id="resultType"></p>
+          <p class="result-message" id="resultMessage"></p>
+
+          <div class="result-art">
+            <div class="result-symbol" id="resultSymbol"></div>
+            <div class="result-art-text" id="resultArtText"></div>
+          </div>
+
+          <table class="score-table" id="scoreTable"></table>
+        </div>
+
+        <div id="dialogueCard" class="dialogue-card hidden">
+          <h3>対話のきっかけ</h3>
+          <p id="dialogueQuestion1"></p>
+          <p id="dialogueQuestion2"></p>
+          <p id="dialogueQuestion3"></p>
+        </div>
+
+        <div class="buttons hidden" id="resultButtons">
+          <button class="btn btn-secondary" type="button" id="copyButton">結果文をコピー</button>
+          <button class="btn btn-secondary" type="button" id="downloadButton">チャート画像を保存</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      アート5.0 教師力タイプ・発見　試作版
+    </footer>
+  </div>
+
+  <script>
+    const axes = [
+      {
+        key: "sensitivity",
+        label: "感性をひらく力",
+        shortLabel: "感性",
+        typeName: "感性共鳴タイプ",
+        symbolClass: "symbol-sensitivity",
+        shortCopy: "生徒の違和感やひらめきを、表現の入口として受け止める力がよく表れています。",
+        strengthMessage: "生徒の感じ方や違和感を、表現の入口として受け止めることが得意な傾向が見えています。",
+        growthHint: "生徒の「なんとなく気になる」を、色・形・質感などの具体的な表現に結びつける問いを増やすと、さらに広がりそうです。",
+        questions: [
+          "生徒の「なんとなく好き」「少し違う気がする」という感覚を、授業の中で大切にしている。",
+          "色、音、形、質感など、言葉にしにくい感覚を表現につなげる活動を取り入れている。",
+          "完成度よりも、最初の気づきや違和感を表現の出発点として扱っている。"
+        ]
+      },
+      {
+        key: "question",
+        label: "問いを生む力",
+        shortLabel: "問い",
+        typeName: "問いかけ探究タイプ",
+        symbolClass: "symbol-question",
+        shortCopy: "答えを先に示すよりも、問いによって生徒の思考を深める力がよく表れています。",
+        strengthMessage: "答えを先に示すよりも、生徒の考えが動く問いを返すことが得意な傾向が見えています。",
+        growthHint: "「別の見方をすると？」「反対の立場なら？」のような問いを、制作途中の小さな判断にも重ねると、さらに深まりそうです。",
+        questions: [
+          "生徒にすぐ答えを教えるよりも、考えが深まる問いを返すことを意識している。",
+          "生徒の発想に対して、「別の見方」や「反対の立場」を考えさせる場面をつくっている。",
+          "友達や教師との対話を通して、生徒が自分の表現意図を言葉にできるようにしている。"
+        ]
+      },
+      {
+        key: "aiDialogue",
+        label: "AIと対話させる力",
+        shortLabel: "AI対話",
+        typeName: "AI対話デザインタイプ",
+        symbolClass: "symbol-aiDialogue",
+        shortCopy: "AIを答えではなく、比較・選択・修正のための対話相手として位置づける力がよく表れています。",
+        strengthMessage: "生成AIを答えを出す道具ではなく、比較・選択・修正のための対話相手として扱うことが得意な傾向が見えています。",
+        growthHint: "AI画像をそのまま使うかどうかだけでなく、「選ばなかった理由」を記録する活動を入れると、学びの跡が見えやすくなりそうです。",
+        questions: [
+          "生成AIを、作品を完成させるためだけでなく、発想を広げるために使わせている。",
+          "AIが出した画像を比較し、選ぶ理由や選ばない理由を考えさせている。",
+          "AIの出力をそのまま正解とせず、違和感や改善点を話し合うようにしている。"
+        ]
+      },
+      {
+        key: "making",
+        label: "制作へつなぐ力",
+        shortLabel: "制作",
+        typeName: "制作接続タイプ",
+        symbolClass: "symbol-making",
+        shortCopy: "アイデアや画像を、材料・身体・構造へ接続する力がよく表れています。",
+        strengthMessage: "アイデアや画像を、材料・身体・手の動き・構造へ接続することが得意な傾向が見えています。",
+        growthHint: "「実際につくってみて初めてわかったこと」を、授業の途中で短く共有する時間を入れると、制作の学びが見えやすくなりそうです。",
+        questions: [
+          "アイデアスケッチやAI画像を、材料や道具の特性に合わせて調整する活動を大切にしている。",
+          "生徒が「実際につくってみて初めてわかったこと」を振り返れるようにしている。",
+          "構造、重さ、質感、色、動きなど、制作上の制約を表現の工夫に変える支援をしている。"
+        ]
+      },
+      {
+        key: "process",
+        label: "プロセスを見取る力",
+        shortLabel: "プロセス",
+        typeName: "プロセス評価タイプ",
+        symbolClass: "symbol-process",
+        shortCopy: "完成作品だけでなく、迷い・選択・変更・振り返りを学びの痕跡として捉える力がよく表れています。",
+        strengthMessage: "完成作品だけでなく、迷い・選択・変更・振り返りを学びの痕跡として見取ることが得意な傾向が見えています。",
+        growthHint: "途中のメモや非選択案を、次の問いかけや支援に結びつける仕組みをつくると、形成的評価にさらに生かせそうです。",
+        questions: [
+          "完成作品だけでなく、途中の迷い、選択、変更を評価の手がかりとしている。",
+          "生徒がなぜその案を選んだのか、なぜ別の案を選ばなかったのかを記録させている。",
+          "振り返りや制作記録を、次の問いかけや支援に結びつけている。"
+        ]
+      }
+    ];
+
+    const appRoot = document.getElementById("appRoot");
+    const form = document.getElementById("surveyForm");
+    const resultBox = document.getElementById("resultBox");
+    const resultType = document.getElementById("resultType");
+    const resultMessage = document.getElementById("resultMessage");
+    const resultSymbol = document.getElementById("resultSymbol");
+    const resultArtText = document.getElementById("resultArtText");
+    const scoreTable = document.getElementById("scoreTable");
+    const dialogueCard = document.getElementById("dialogueCard");
+    const resultButtons = document.getElementById("resultButtons");
+    const dialogueQuestion1 = document.getElementById("dialogueQuestion1");
+    const dialogueQuestion2 = document.getElementById("dialogueQuestion2");
+    const dialogueQuestion3 = document.getElementById("dialogueQuestion3");
+
+    let chart;
+    let latestResultText = "";
+
+    function getThemeColors(){
+      const styles = getComputedStyle(document.body);
+      return {
+        fill: styles.getPropertyValue("--chartFill").trim(),
+        border: styles.getPropertyValue("--chartBorder").trim(),
+        point: styles.getPropertyValue("--chartPoint").trim()
+      };
+    }
+
+    function buildSurvey(){
+      let html = "";
+      let questionNumber = 1;
+
+      axes.forEach(axis => {
+        html += `<div class="section-label"><span>${axis.label}</span><span>3問</span></div>`;
+
+        axis.questions.forEach((question, index) => {
+          const name = `${axis.key}_${index}`;
+          html += `
+            <div class="question">
+              <p>${questionNumber}. ${question}</p>
+              <div class="choices" role="radiogroup" aria-label="${question}">
+                ${[1,2,3,4,5].map(v => `
+                  <label class="choice">
+                    <input type="radio" name="${name}" value="${v}">
+                    <span>${v}</span>
+                  </label>
+                `).join("")}
+              </div>
+              <div class="scale-labels">
+                <span>あまり当てはまらない</span>
+                <span>とても当てはまる</span>
+              </div>
+            </div>
+          `;
+          questionNumber++;
+        });
+      });
+
+      form.innerHTML = html;
+    }
+
+    function createChart(values = [0,0,0,0,0]){
+      const ctx = document.getElementById("radarChart");
+      const colors = getThemeColors();
+
+      if(chart) chart.destroy();
+
+      chart = new Chart(ctx, {
+        type: "radar",
+        data: {
+          labels: axes.map(axis => axis.shortLabel),
+          datasets: [{
+            label: "現在の回答",
+            data: values,
+            fill: true,
+            backgroundColor: colors.fill,
+            borderColor: colors.border,
+            pointBackgroundColor: colors.point,
+            pointBorderColor: colors.border,
+            pointHoverBackgroundColor: colors.border,
+            pointHoverBorderColor: colors.point,
+            borderWidth: 3,
+            pointRadius: 5,
+            pointHoverRadius: 7
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          scales: {
+            r: {
+              min: 0,
+              max: 5,
+              ticks: {
+                stepSize: 1,
+                backdropColor: "transparent",
+                color: "#555"
+              },
+              angleLines: {
+                color: "rgba(0,0,0,0.18)"
+              },
+              grid: {
+                color: "rgba(0,0,0,0.18)"
+              },
+              pointLabels: {
+                color: "#222",
+                font: {
+                  size: 14,
+                  weight: "bold"
+                }
+              }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: context => `${context.label}: ${Number(context.raw).toFixed(2)}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function applyChartTheme(){
+      if(!chart) return;
+      const colors = getThemeColors();
+      chart.data.datasets[0].backgroundColor = colors.fill;
+      chart.data.datasets[0].borderColor = colors.border;
+      chart.data.datasets[0].pointBackgroundColor = colors.point;
+      chart.data.datasets[0].pointBorderColor = colors.border;
+      chart.data.datasets[0].pointHoverBackgroundColor = colors.border;
+      chart.data.datasets[0].pointHoverBorderColor = colors.point;
+      chart.update();
+    }
+
+    function setTheme(themeName){
+      document.body.setAttribute("data-theme", themeName);
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.themeSelect === themeName);
+      });
+      applyChartTheme();
+    }
+
+    function getScores(){
+      const scores = {};
+      let unanswered = [];
+
+      axes.forEach(axis => {
+        const values = axis.questions.map((_, index) => {
+          const checked = document.querySelector(`input[name="${axis.key}_${index}"]:checked`);
+          if(!checked){
+            unanswered.push(`${axis.label}${index + 1}`);
+            return null;
+          }
+          return Number(checked.value);
+        });
+
+        scores[axis.key] = values.includes(null)
+          ? null
+          : values.reduce((sum, v) => sum + v, 0) / values.length;
+      });
+
+      return { scores, unanswered };
+    }
+
+    function getType(values){
+      const max = Math.max(...values);
+      const min = Math.min(...values);
+      const average = values.reduce((s,v) => s + v, 0) / values.length;
+
+      const maxIndexes = values
+        .map((v,i) => v === max ? i : -1)
+        .filter(i => i !== -1);
+
+      const minIndex = values.indexOf(min);
+
+      if(max - min <= 0.6 && average >= 3.4){
+        return {
+          title: "バランス型アート5.0タイプ",
+          key: "balance",
+          mainAxis: null,
+          growthAxis: axes[minIndex],
+          symbolClass: "symbol-balance",
+          shortCopy: "五つの軸が比較的均等に表れています。多様な力を組み合わせながら、授業全体を設計する傾向が見えています。",
+          message: "五つの軸が比較的均等に表れています。多様な力を組み合わせながら、授業全体を設計する傾向が見えています。"
+        };
+      }
+
+      const mainAxis = axes[maxIndexes[0]];
+      const growthAxis = axes[minIndex];
+      const title = maxIndexes.length >= 2 ? `${mainAxis.typeName} ほか` : mainAxis.typeName;
+      const message = `今の回答では、${mainAxis.strengthMessage} また、${growthAxis.label}は、これから広げられる余白として見えています。${growthAxis.growthHint}`;
+
+      return {
+        title,
+        key: mainAxis.key,
+        mainAxis,
+        growthAxis,
+        symbolClass: mainAxis.symbolClass,
+        shortCopy: mainAxis.shortCopy,
+        message
+      };
+    }
+
+    function renderScoreTable(values){
+      const rows = axes.map((axis, index) => {
+        const value = values[index];
+        const percent = (value / 5) * 100;
+        return `
+          <tr>
+            <td>${axis.label}</td>
+            <td>${value.toFixed(2)}</td>
+            <td>
+              <div class="bar-bg">
+                <div class="bar" style="width:${percent}%"></div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      scoreTable.innerHTML = `
+        <thead>
+          <tr><th>軸</th><th>平均</th><th>形</th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      `;
+    }
+
+    function renderDialogue(typeInfo){
+      const main = typeInfo.mainAxis ? typeInfo.mainAxis.label : "今の授業で大切にしている軸";
+      const growth = typeInfo.growthAxis.label;
+
+      dialogueQuestion1.textContent = `自分の授業で、${main}が表れている場面はどこでしょうか。`;
+      dialogueQuestion2.textContent = `${growth}を少し広げるとしたら、次の授業でどんな小さな工夫ができそうでしょうか。`;
+      dialogueQuestion3.textContent = "AIを使わない授業にも表れているアート5.0的な力は、どこにあるでしょうか。";
+    }
+
+    function updateResultVisual(typeInfo){
+      appRoot.classList.remove(
+        "result-sensitivity","result-question","result-aiDialogue",
+        "result-making","result-process","result-balance"
+      );
+
+      appRoot.classList.add(`result-${typeInfo.key}`);
+
+      resultSymbol.className = "result-symbol " + typeInfo.symbolClass;
+
+      const titleForArt = typeInfo.mainAxis ? typeInfo.mainAxis.label : "バランス型";
+      resultArtText.innerHTML = `
+        <strong>${titleForArt}</strong><br>
+        ${typeInfo.shortCopy}
+      `;
+    }
+
+    function calculate(){
+      const { scores, unanswered } = getScores();
+
+      if(unanswered.length > 0){
+        alert("まだ回答していない項目があります。15項目すべてに回答してください。");
+        return;
+      }
+
+      const values = axes.map(axis => scores[axis.key]);
+      const typeInfo = getType(values);
+
+      createChart(values);
+      resultType.textContent = `今の回答では「${typeInfo.title}」の傾向が見えています。`;
+      resultMessage.textContent = typeInfo.message;
+
+      updateResultVisual(typeInfo);
+      renderScoreTable(values);
+      renderDialogue(typeInfo);
+
+      resultBox.classList.remove("hidden");
+      dialogueCard.classList.remove("hidden");
+      resultButtons.classList.remove("hidden");
+
+      latestResultText = [
+        "アート5.0 教師力タイプ・発見 結果",
+        `タイプ傾向：${typeInfo.title}`,
+        "",
+        "五つの軸の平均",
+        ...axes.map((axis, index) => `${axis.label}：${values[index].toFixed(2)}`),
+        "",
+        typeInfo.message,
+        "",
+        "これは教師力を採点するものではなく、授業の個性を見つけるための地図です。"
+      ].join("\n");
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function sampleFill(){
+      const sampleValues = [4,5,4, 5,4,5, 3,4,4, 5,5,4, 4,5,5];
+      let count = 0;
+      axes.forEach(axis => {
+        axis.questions.forEach((_, index) => {
+          const value = sampleValues[count];
+          const input = document.querySelector(`input[name="${axis.key}_${index}"][value="${value}"]`);
+          if(input) input.checked = true;
+          count++;
+        });
+      });
+      calculate();
+    }
+
+    function resetForm(){
+      form.reset();
+      resultBox.classList.add("hidden");
+      dialogueCard.classList.add("hidden");
+      resultButtons.classList.add("hidden");
+      latestResultText = "";
+      appRoot.classList.remove(
+        "result-sensitivity","result-question","result-aiDialogue",
+        "result-making","result-process","result-balance"
+      );
+      createChart([0,0,0,0,0]);
+    }
+
+    async function copyResult(){
+      if(!latestResultText) return;
+      try{
+        await navigator.clipboard.writeText(latestResultText);
+        alert("結果文をコピーしました。");
+      }catch(err){
+        alert("コピーに失敗しました。ブラウザ設定を確認してください。");
+      }
+    }
+
+    function downloadChart(){
+      const link = document.createElement("a");
+      link.download = "art5_teacher_type_chart.png";
+      link.href = chart.toBase64Image();
+      link.click();
+    }
+
+    document.getElementById("calcButton").addEventListener("click", calculate);
+    document.getElementById("sampleButton").addEventListener("click", sampleFill);
+    document.getElementById("resetButton").addEventListener("click", resetForm);
+    document.getElementById("copyButton").addEventListener("click", copyResult);
+    document.getElementById("downloadButton").addEventListener("click", downloadChart);
+
+    document.querySelectorAll(".theme-btn").forEach(btn => {
+      btn.addEventListener("click", () => setTheme(btn.dataset.themeSelect));
+    });
+
+    buildSurvey();
+    createChart([0,0,0,0,0]);
+    setTheme("pop");
+  </script>
+</body>
+</html>
